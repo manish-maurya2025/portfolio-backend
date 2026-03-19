@@ -8,81 +8,58 @@ const mongoose = require("mongoose");
 const app = express();
 
 /* Middleware */
-
 app.use(express.json());
-app.use(cors());
+
+app.use(cors({
+  origin: "https://maneeshportfoliofrontend-lvcd.vercel.app"
+}));
 
 /* MongoDB Connection */
-
 // mongoose.connect(process.env.MONGO_URI)
-// .then(() => {
-//     console.log("MongoDB Connected Successfully");
-// })
-// .catch((err) => {
-//     console.log("MongoDB Error:", err.message);
-// });
+// .then(() => console.log("MongoDB Connected ✅"))
+// .catch(err => console.log("MongoDB Error:", err));
 
 /* Nodemailer Transport */
-
 const transporter = nodemailer.createTransport({
-
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-
-    auth:{
-        user: process.env.EMAIL,
-        pass: process.env.PASSWORD
-    }
-
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
 });
 
-/* Contact Form API */
+/* Contact API */
+app.post("/send", async (req, res) => {
+  const { name, email, message } = req.body;
 
-app.post("/send", async (req,res)=>{
+  if (!name || !email || !message) {
+    return res.status(400).json({ message: "All fields required" });
+  }
 
-    const {name,email,message} = req.body;
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to: process.env.EMAIL_USER,
+      subject: "📩 New Portfolio Contact Message",
+      html: `
+        <h2>New Message</h2>
+        <p><b>Name:</b> ${name}</p>
+        <p><b>Email:</b> ${email}</p>
+        <p><b>Message:</b> ${message}</p>
+      `
+    });
 
-    if(!name || !email || !message){
-        return res.status(400).json({message:"All fields required"});
-    }
+    res.json({ message: "Message sent successfully ✅" });
 
-    try{
-
-        await transporter.sendMail({
-
-            from: process.env.EMAIL,
-            to: process.env.EMAIL,
-
-            subject: "📩 New Portfolio Contact Message",
-
-            html: `
-            <h2>New Message from Portfolio</h2>
-
-            <p><strong>Name:</strong> ${name}</p>
-
-            <p><strong>Email:</strong> ${email}</p>
-
-            <p><strong>Message:</strong></p>
-
-            <p>${message}</p>
-            `
-        });
-
-        res.json({message:"✅ Message sent successfully"});
-
-    }
-    catch(err){
-
-        console.log("MAIL ERROR:", err);
-
-        res.status(500).json({message:"Error sending message"});
-    }
-
+  } catch (err) {
+    console.log("MAIL ERROR:", err);
+    res.status(500).json({ message: "Error sending message" });
+  }
 });
 
-/* Start Server */
+/* Server */
+const PORT = process.env.PORT || 5000;
 
-app.listen(5000,()=>{
-    console.log("Server running on port 5000");
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
