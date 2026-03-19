@@ -56,6 +56,8 @@ app.post("/send", async (req, res) => {
     res.status(500).json({ message: "Error sending message" });
   }
 });
+console.log("EMAIL:", process.env.EMAIL_USER);
+console.log("PASS:", process.env.EMAIL_PASS);
 
 /* Server */
 const PORT = process.env.PORT || 5000;
